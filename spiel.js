@@ -25,13 +25,13 @@ const wuerfeln=()=>{ let c; do c=randomCode(); while(c===S.code); S.code=rein(S.
 const cv=$('bild'); let ren; try{ ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); }catch(e){ $('ladeT').textContent='Dieses Spiel braucht 3D-Grafik (WebGL), die in diesem Browser nicht verfügbar ist.'; throw e; }
 ren.autoClear=false; ren.outputEncoding=THREE.sRGBEncoding; ren.toneMapping=THREE.CustomToneMapping; ren.toneMappingExposure=1; const uLicht=new Umgebungslicht(ren), effekt=new Effekte(ren), entw=new Entwicklung(ren); ren.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(), kabine=new THREE.Scene(), kSun=new THREE.DirectionalLight(0xffffff,.7); kabine.add(kSun,kSun.target); const kRot=new THREE.PointLight(0xff4a38,0,1.5,1.6); kRot.position.set(0,.93,.86); kabine.add(kRot);
-let q=1, pr=1; function qual(){ q=S.grafik==='auto'?Math.min(S.autoQ==null?2:S.autoQ,touchy?1:2):+S.grafik; pr=Math.min(devicePixelRatio||1,[.8,1.4,1.75][q]); ren.shadowMap.enabled=q>0; HU.hHdr.value=q>1?1:0; groesse(); }
+let q=1, pr=1; function qual(){ q=S.grafik==='auto'?Math.min(S.autoQ==null?2:S.autoQ,touchy?1:2):+S.grafik; pr=Math.min(devicePixelRatio||1,[.8,1.4,1.6][q]); ren.shadowMap.enabled=q>0; HU.hHdr.value=q>1?1:0; groesse(); }
 let W=1,H=1; function groesse(){ W=innerWidth;H=innerHeight; ren.setPixelRatio(pr); ren.setSize(W,H,false); }
 addEventListener('resize',groesse);
 
 let T=null, welt=null, weltKey='', cars=[], views=[], mode='menu', fahrt=null, zeit=0, pausiert=false;
 function ladeWelt(c){ const schatten=q>0&&S.modus!=='split', key=[c.code,c.land,c.stufe,c.wx,c.tz,c.rand,q,schatten].join('|'); if(key===weltKey) return; weltKey=key;
-  if(welt) welt.dispose(); T=makeRoad(c.code,c.land,c.stufe,c.wx); welt=buildWorld(T,{q,schatten,tz:c.tz,unfall:c.rand==='unfall'}); { const n=schatten&&q>1&&c.tz==='nacht'; if(spot[0].castShadow!==n) spot[0].castShadow=n; } scene.add(welt.root); scene.fog=welt.fog; }
+  if(welt) welt.dispose(); T=makeRoad(c.code,c.land,c.stufe,c.wx); welt=buildWorld(T,{q,schatten,tz:c.tz,unfall:c.rand==='unfall'}); { const n=schatten&&q>1&&c.tz==='nacht'; if(spot[0].castShadow!==n) spot[0].castShadow=n; const an=c.tz!=='tag'||c.land===3||c.land>5; spot.forEach(l=>{ l.visible=an; }); } scene.add(welt.root); scene.fog=welt.fog; }
 const umg={}, griff=s=>{ T.env(s,umg); return lerp(LEVELS[umg.a].grip,LEVELS[umg.b].grip,umg.w)*(1-.16*umg.nass); };
 
 // ---------- Autos ----------
@@ -244,7 +244,7 @@ let mwT=0; function menueWelt(sofort){ clearTimeout(mwT); if(mode!=='menu') retu
 
 function schritt(dt){ zeit+=dt; if(mode==='count'){ const n=Math.ceil(fahrt.t0-zeit); if(n<fahrt.piep&&n>0&&n<4) ton.piep(440); fahrt.piep=n; if(zeit>=fahrt.t0){ mode='race'; ton.piep(880,.45); views.forEach(v=>rufe(v.car,'Los!',1)); } else return; }
   for(const c of cars){ if(c.kind==='p'&&c.raus) rutschAus(c,dt); else if(c.kind==='p'){ const i=views.findIndex(v=>v.car===c); fahre(c,window.spielTest&&spielTest.pilot?spielTest.pilot(c,T):views[i].inp||(views[i].inp=eingabe(i)),dt); if(mode==='race') punkte(c,dt); wildUnfall(c); } else if(c.kind==='demo') fahreSelbst(c,dt); else fahreNetz(c,dt); } if(cars.length>1) kontakte(); }
-let alt=0,rest=0,bild=0,lang=0; function loop(ms){ requestAnimationFrame(loop); if(window.spielTest&&spielTest.halt) return; const t=ms/1000, roh=t-alt; alt=t; bilde(Math.min(roh,.1)); if(S.grafik==='auto'&&mode==='race'&&roh<.2){ lang=lang*.97+roh*.03; if(lang>.034&&pr<=.71&&bild%200===0&&q>0){ S.autoQ=q-1; save(); } if(lang>.026&&bild%90===0&&pr>.7){ pr=Math.max(.7,pr*.85); groesse(); lang=.016; } } }
+let alt=0,rest=0,bild=0,lang=0; function loop(ms){ requestAnimationFrame(loop); if(window.spielTest&&spielTest.halt) return; const t=ms/1000, roh=t-alt; alt=t; bilde(Math.min(roh,.1)); if(S.grafik==='auto'&&mode==='race'&&roh<.2){ lang=lang*.97+roh*.03; if(lang>.034&&pr<=.71&&bild%200===0&&q>0){ S.autoQ=q-1; save(); } if(lang>.0195&&bild%90===0&&pr>1.2){ pr=Math.max(1.15,pr*.92); groesse(); lang=.016; } else if(lang>.026&&bild%90===0&&pr>.7){ pr=Math.max(.7,pr*.85); groesse(); lang=.016; } } }
 function bilde(dt){ if(mode==='menu'&&garage.offen){ garage.zeichne(dt); return; } if(!welt||mode==='laden'||!cars.length) return; if(mode==='menu'&&cars[0].kind!=='demo') return; bild++; if(views.length===1&&!fahrt.opt.r&&ich().raus&&zeit-ich().rausT<.45) dt*=.3; for(const v of views) v.inp=null; if(!pausiert){ rest+=dt; let n=0; while(rest>=1/120&&n<14){ schritt(1/120); rest-=1/120; n++; } if(n>=14) rest=0; welt.tick(dt); if(welt.wild) welt.wild.tick(dt,cars,welt.licht||0); welt.lade(views.length?views.map(v=>v.car):cars); cars.forEach(c=>autoLage(c,dt)); }
   zeichne(pausiert?0:dt,bild); if(spielend()) views.forEach(v=>hud(v,bild)); ton.frame(); netzSenden(); }
 
