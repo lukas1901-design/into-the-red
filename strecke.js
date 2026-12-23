@@ -10,11 +10,11 @@ const LEVELS = [
   { id:'vulkan', name:'Vulkan',     hint:'Kaum Geraden',         wild:.85, slope:.09,  minR:23, grip:.93 },
 ];
 const STUFEN = [
-  { half:7,   eng:1.5, gras:.35, info:'Breite Straße, weite Kurven, dazu eine Bremshilfe. Der Rand bremst kaum.' },
-  { half:6.2, eng:1.1, gras:.6,  info:'Normale Breite und Kurven. Der Randstreifen kostet spürbar Tempo.' },
-  { half:5.4, eng:.86, gras:.9,  info:'Schmale Straße mit engen Kehren. Fehler am Rand werden teuer.' },
+  { half:4.6, eng:1.5, gras:.35, info:'Weite Kurven, dazu eine Bremshilfe. Der Rand bremst kaum.' },
+  { half:3.9, eng:1.1, gras:.6,  info:'Schmale Landstraße mit engeren Kurven. Der Randstreifen kostet spürbar Tempo.' },
+  { half:3.3, eng:.86, gras:.9,  info:'Sehr schmale Straße mit engen Kehren. Fehler am Rand werden teuer.' },
 ];
-const RAND = 5, STEP = 4, START = 600, ZONE = 2600;   // Randstreifen, Punktabstand, Startstelle, Meter je Landschaft
+const RAND = 3.5, STEP = 4, START = 600, ZONE = 2600;   // Randstreifen, Punktabstand, Startstelle, Meter je Landschaft
 
 function hashStr(t){ let h=2166136261; for(const c of t){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
 function makeRng(a){ return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
