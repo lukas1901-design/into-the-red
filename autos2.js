@@ -135,3 +135,31 @@ TEILE.marder=(D,pr,pk,add,b2,schR,schK)=>{ const S='S',V='V',H='H',O='O';
   // Lüftungslamellen unter der Heckscheibe, decken den Übergang zum Heckdeckel
   { const alle=new Projektor([pr.g,pk.g]); add('fuge',alle.lege(O,rundEck([[-.55,-1.52],[.55,-1.52],[.50,-1.19],[-.50,-1.19]],.05),.006,.025)); lamellen(alle,add,z=>lerp(.50,.46,(z+1.52)/.33),-1.20,-1.51,5,'schwarz',.020); }
   spiegelTeile(add,pk,1.005,.52,.10,.062); };
+
+// ---------- Hornisse: nach der dritten Zeichnung von Lukas, kantig mit spitzer Nase ----------
+FORMEN.hornisse={ hof:[.66,.36,2.26], felge:3, schatten:[.97,1.0], L:[-2.22,2.40], achse:[1.30,-1.25], r:.360, breit:.285, spur:.790, nV:5.6, nH:7.5,
+  schwelle:kurve([-2.22,.30],[-1.8,.200],[1.6,.150],[2.40,.135]), gurt:kurve([-2.22,.985],[-1.95,.975],[-1.45,.935],[-.6,.930],[.5,.940],[1.0,.900],[1.35,.840],[1.70,.745],[2.05,.610],[2.40,.450]), w:kurve([-2.22,.900],[-1.25,.965],[-.35,.890],[.55,.890],[1.30,.945],[2.40,.850]),
+  kante:{ t:kurve([-2.22,.60],[-1.2,.74],[-.1,.86],[.45,.80],[.78,.72],[1.4,.72],[2.40,.70]), a:kurve([-2.22,.010],[-1.0,.022],[.0,.026],[.75,.028],[1.4,.016],[2.40,.004]), tal:kurve([-1.0,.0],[-.5,.040],[.5,.042],[.95,.0]), w:.040 }, schulter:[[-1.28,.036,.48],[1.30,.020,.40]], haubeK:{ f:.46, a:kurve([.7,.010],[1.4,.018],[2.20,.004]), w:.05 },
+  seite:kurve([0,-.055],[.12,-.014],[.38,.002],[.60,.006],[.75,-.002],[.88,-.030],[1,-.075]), bauch:.018, vorn:kurve([0,-.215],[.25,-.150],[.55,-.055],[.82,.0],[1,-.030]), hinten:kurve([0,.30],[.14,.030],[.24,.0],[.36,.055],[.50,.175],[.62,.245],[.85,.255],[1,.215]), haube:.020,
+  kab:{ z0:.68,z1:-1.96, d0:-.06,d1:-1.36, wu:.775,wo:.545, dach:kurve([-1.9,1.075],[-1.6,1.150],[-1.2,1.225],[-.75,1.265],[-.35,1.262],[-.05,1.225]), nV:3.8,nH:4.6, loch:[4,.92,.90], krumm:1.1, krummH:1.25 } };
+KITMASS.hornisse={ zV:2.40,zH:-2.22,yv:.140,ys:.190,yh:.300,w:.95,vonS:.84,bisS:-.80, heck:[-1.86,.74], gt:[-1.74,.78,.19], str:[[.74,2.12],[-.92,-.12]], zVr:1.78,sx:.80 };
+SITZ.hornisse={sitz:[-.09,.10],auge:[.32,1.060,-.40],haube:[0,1.08,.76],an:[.32,.880,.37]};
+FENSTER.hornisse={ v:punkte2(frontV(FORMEN.hornisse,.10,.93,.94,.03)), s:bandS(FORMEN.hornisse,.17,.84,9,-.66,[.17,.34]) };
+AUTOS.push({id:'hornisse',name:'Hornisse',art:'Kantiger Sportwagen',ps:510,vmax:262,grip:102,bremse:102,masse:1.0,wild:1.1,ton:.88,f:'#2a7fd0',rf:0});
+TEILE.hornisse=(D,pr,pk,add,b2,schR,schK)=>{ const S='S',V='V',H='H',O='O',k=kabM(D);
+  // Seitenscheibe endet an der schrägen Türlinie, dahinter die spitze Ecke und die lange Heckscheibe
+  { const l=bandS(D,.14,.87,9,-.60,[.17,.3]).map(([z,y])=>[z<-.45?z-Math.max(0,y-.95)*.42:z,y]); fenster(pk,add,S,l,schK,true); }
+  fenster(pk,add,S,rundEck([[-.93,1.150],[-1.28,1.000],[-1.60,1.020],[-1.36,1.095],[-1.14,1.145]],[.02,.02,.02,.05,.04]),schK,true); fenster(pk,add,V,frontV(D,.06,.90,.95,.03),schK); fenster(pk,add,O,rundEck([[-.53,-1.76],[.53,-1.76],[.42,-.98],[-.42,-.98]],.04),schK);
+  b2('fuge',pr.linie(S,[[.70,.94],[.775,.71],[.740,.235],[-.37,.245],[-.44,.61],[-.555,.93]])); { const g=[[-.02,.640],[-.02,.668],[-.38,.765],[-.40,.757],[-.38,.737]]; b2('griffM',pr.lege(S,g,.0014)); b2('lack',pr.linie(S,[[-.05,.665],[-.36,.750]],.012,.010)); }
+  b2('matt',pr.linie(S,[[.84,.205],[-.80,.225]],.045,.004));
+  fuge2(pr,add,O,[[-.72,.74],[-.62,1.62],[-.44,2.10],[.44,2.10],[.62,1.62],[.72,.74]]); fuge2(pr,add,O,[[-.72,-1.80],[-.70,-1.93],[.70,-1.93],[.72,-1.80]]);
+  // Front: scharf geschnittene Leuchten direkt unter der Haubenkante, breiter Einlass darunter
+  for(const s of [1,-1]){ lampe(pr,add,rundEck([[s*.44,.325],[s*.70,.245],[s*.815,.290],[s*.845,.420],[s*.50,.385]],[.008,.012,.012,.008,.008]),[[s*.600,.333,.026],[s*.690,.338,.028],[s*.772,.350,.026]],schR,s); add('tagl',linieTief(pr,V,[[s*.460,.328],[s*.700,.256],[s*.803,.297],[s*.828,.402]],.009,.006)); }
+  gitter(pr,add,V,rundEck([[-.46,.165],[.46,.165],[.38,.262],[-.38,.262]],.010),schR,.09); for(const s of [1,-1]){ const g=rundEck([[s*.53,.165],[s*.78,.180],[s*.775,.225],[s*.56,.235]],.008); if(s>0) schR.push([V,g]); const m=mulde(pr,V,g,.08,.9); add('matt',m.wand); add('innen',m.boden); add('schwarz',m.kante); add('waben',tiefer(pr,V,g,.03,.95,.062)); }
+  { const z=pr.strahl(V,.001,.325).p[2]; add('schild',new THREE.PlaneGeometry(.40,.080).rotateX(-.12).translate(0,.312,z+.012)); add('schwarz',quader(.41,.088,.05,0,.312,z-.018,.006)); }
+  // Heck: große, gezackte Leuchten um die Ecke, vorstehender Stoßfänger, Diffusor
+  for(const s of [1,-1]){ const g=rundEck([[s*.42,.855],[s*.775,.875],[s*.775,.690],[s*.665,.610],[s*.585,.740]],.010); if(s>0) schR.push([H,g]); const m=mulde(pr,H,g,.045,.94); add('gehaeuse',m.wand); add('gehaeuse',m.boden); add('schwarz',m.kante); add('rotklar',pr.lege(H,g,.0015,.04)); add('rueck',linieTief(pr,H,[[s*.475,.840],[s*.755,.856],[s*.755,.700],[s*.676,.642]],.015,.014)); add('rueck',linieTief(pr,H,[[s*.620,.788],[s*.728,.795]],.022,.022)); }
+  { const g=rundEck([[-1.655,.825],[-1.865,.880],[-1.865,.690],[-1.780,.575]],.010); schR.push([S,g]); const m=mulde(pr,S,g,.035,.92); b2('gehaeuse',m.wand); b2('gehaeuse',m.boden); b2('schwarz',m.kante); b2('rotklar',pr.lege(S,g,.0015,.04)); b2('rueck',linieTief(pr,S,[[-1.848,.860],[-1.690,.816],[-1.782,.612]],.014,.012)); }
+  b2('fuge',pr.linie(S,[[-1.70,.385],[-2.12,.530]],.007)); gitter(pr,add,H,rundEck([[-.42,.690],[.42,.690],[.50,.800],[-.50,.800]],.010),schR,.045); add('schild',pr.lege(H,rundEck([[-.24,.555],[.24,.555],[.24,.655],[-.24,.655]],.006),.010));
+  gitter(pr,add,H,rundEck([[-.62,.325],[.62,.325],[.70,.440],[-.70,.440]],.012),schR,.07); for(const s of [-1,1]) for(const x of [.40,.52]){ const f=rundEck([[-.050,-.038],[.050,-.038],[.050,.038],[-.050,.038]],.010),z=D.L[0]+.03; const o=rundEck([[-.041,-.029],[.041,-.029],[.041,.029],[-.041,.029]],.008); f.holes.push(o); add('auspuff',new THREE.ExtrudeGeometry(f,{depth:.12,bevelEnabled:false}).translate(s*x,.382,z)); add('innen',new THREE.ShapeGeometry(o).rotateY(Math.PI).translate(s*x,.382,z+.05)); }
+  spiegelTeile(add,pk,.985,.22,.105,.056); };
