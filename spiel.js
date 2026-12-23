@@ -25,7 +25,7 @@ const wuerfeln=()=>{ let c; do c=randomCode(); while(c===S.code); S.code=rein(S.
 const cv=$('bild'); let ren; try{ ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'}); }catch(e){ $('ladeT').textContent='Dieses Spiel braucht 3D-Grafik (WebGL), die in diesem Browser nicht verfügbar ist.'; throw e; }
 ren.autoClear=false; ren.outputEncoding=THREE.sRGBEncoding; ren.toneMapping=THREE.CustomToneMapping; ren.toneMappingExposure=1; const uLicht=new Umgebungslicht(ren), effekt=new Effekte(ren), entw=new Entwicklung(ren); ren.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(), kabine=new THREE.Scene(), kSun=new THREE.DirectionalLight(0xffffff,.7); kabine.add(kSun,kSun.target); const kRot=new THREE.PointLight(0xff4a38,0,1.5,1.6); kRot.position.set(0,.93,.86); kabine.add(kRot);
-let q=1, pr=1; function qual(){ q=S.grafik==='auto'?Math.min(S.autoQ==null?2:S.autoQ,touchy?1:2):+S.grafik; pr=Math.min(devicePixelRatio||1,[.8,1.4,2][q]); ren.shadowMap.enabled=q>0; HU.hHdr.value=q>1?1:0; groesse(); }
+let q=1, pr=1; function qual(){ q=S.grafik==='auto'?Math.min(S.autoQ==null?2:S.autoQ,touchy?1:2):+S.grafik; pr=Math.min(devicePixelRatio||1,[.8,1.4,1.75][q]); ren.shadowMap.enabled=q>0; HU.hHdr.value=q>1?1:0; groesse(); }
 let W=1,H=1; function groesse(){ W=innerWidth;H=innerHeight; ren.setPixelRatio(pr); ren.setSize(W,H,false); }
 addEventListener('resize',groesse);
 
