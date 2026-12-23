@@ -50,11 +50,15 @@ function fahre(c,inp,dt){
   const fx=Math.sin(c.h),fz=Math.cos(c.h), rx=-fz,rz=fx; let vf=c.vx*fx+c.vz*fz, vl=c.vx*rx+c.vz*rz; const sp=Math.abs(vf), off=Math.abs(c.d)>T.half;
   const G=21*grip*(off?1-.45*D.gras:1), hb=inp.drift&&vf>1; if(hb) gas=0;
   const beta=sp>3?Math.atan2(vl,sp):0, quer=Math.abs(beta); c.heck=c.heck||0; if(hb&&sp>6) c.heck=Math.min(1,c.heck+dt*7); else c.heck=Math.max(0,c.heck-dt*(sp<5?4:gas>0&&quer>.14&&vl*steer<0?.32:1.9)); const heck=c.heck;
-  if(+S.hilfe&&sp>6){ const a=T.at(c.s+8+sp*.42,clamp(c.d*.8,-T.half*.75,T.half*.75),{}), w=Math.atan2(a.x-c.x,a.z-c.z)-c.h, e=-Math.atan2(Math.sin(w),Math.cos(w)), need=clamp(e*2.2*sp/12,-1,1), m=(+S.hilfe===2?.75:.38)*(1-.55*Math.abs(inp.steer))*(1-.85*heck); steer=clamp(steer+need*m,-1,1); }
+  if(+S.hilfe&&sp>6){ const a=T.at(c.s+8+sp*.42,clamp(c.d*.8,-T.half*.75,T.half*.75),{}), w=Math.atan2(a.x-c.x,a.z-c.z)-(c.dri?Math.atan2(c.vx,c.vz):c.h), e=-Math.atan2(Math.sin(w),Math.cos(w)), need=clamp(e*2.2*sp/12,-1,1), m=(+S.hilfe===2?.75:.38)*(1-.55*Math.abs(inp.steer))*(c.dri?1.1:1-.85*heck); steer=clamp(steer+need*m,-1,1); }
   if(fahrt.cfg.stufe===0&&vf>12){ const lim=T.limit(c.idx,21*grip*1.02,200,24*grip); if(vf>lim*1.08) { gas=0; br=Math.max(br,clamp((vf/lim-1.08)*4,0,.8)); } }
   c.steer+=clamp(steer-c.steer,-dt*(Math.abs(steer)<Math.abs(c.steer)?9:5.2),dt*(Math.abs(steer)<Math.abs(c.steer)?9:5.2));
+  // Ein Tipp auf die Handbremse beim Einlenken löst den Drift aus; danach läuft er weiter, bis man gegenlenkt oder vom Gas geht
+  if(inp.drift&&!c.hbAlt) c.hbT=.45; else c.hbT=Math.max(0,(c.hbT||0)-dt); c.hbAlt=!!inp.drift;
+  if(c.hbT>0&&vf>8.5&&Math.abs(inp.steer)>.12&&(!c.dri||Math.sign(inp.steer)!==c.dri)){ c.dri=Math.sign(inp.steer); c.driT=0; c.driF=1; c.hbT=0; }
   c.boost=inp.nitro&&c.nitro>0&&gas>0&&vf>5; if(c.boost) c.nitro=Math.max(0,c.nitro-dt*.36);
   const top=F.vmax/3.6*(c.boost?1.2:1)*(c.wind?1.05:1);
+  if(c.dri){ drifte(c,inp.drift,inp.gas,br,steer,G,kraft,F,D,top,off,dt); return; }
   if(gas>0) vf+=dt*gas*(1-.4*heck)*((c.boost?9.5+15.5*kraft:15.5*kraft)*Math.max(0,1-Math.pow(Math.max(vf,0)/top,1.7))+(vf<0?14:0)); else vf-=Math.sign(vf)*Math.min(sp,dt*(1.6+sp*.03));
   if(vf>top) vf-=dt*8; if(br>0){ if(vf>.6) vf=Math.max(0,vf-dt*br*27*grip*F.bremse/100); else vf=Math.max(-9,vf-dt*br*8); }
   if(off&&sp>9) vf-=vf*dt*.62*D.gras; vf-=dt*9.8*.45*(c.slope||0)*(fx*(c.tx||0)+fz*(c.tz||0));
@@ -65,15 +69,28 @@ function fahre(c,inp,dt){
   const halt=lerp(8.5*grip*(off?.6:1),1.35*Math.min(1,grip),Math.min(1,heck*1.6)), vl0=vl; vl*=Math.exp(-halt*dt); if(heck>.05&&gas>0) vf+=(Math.abs(vl0)-Math.abs(vl))*Math.sin(quer)*1.1; c.rutsch=Math.abs(vl);
   if(heck>.3&&c.rutsch>3.5) c.nitro=Math.min(1,c.nitro+dt*.24); else if(c.wind) c.nitro=Math.min(1,c.nitro+dt*.13); else if(!c.boost) c.nitro=Math.min(1,c.nitro+dt*.018);
   const f2x=Math.sin(c.h),f2z=Math.cos(c.h); c.vx=fx*vf+rx*vl; c.vz=fz*vf+rz*vl; c.x+=c.vx*dt; c.z+=c.vz*dt; void f2x;void f2z;
-  c.v=vf; c.brems=br>.1; c.off=off; verorte(c,dt);
+  c.v=vf; c.brems=br>.1; c.off=off; abschluss(c,dt); }
+function abschluss(c,dt){ const D=STUFEN[fahrt.cfg.stufe]; verorte(c,dt);
   if(c.s<30){ c.z+=dt*20; if(c.vz<0) c.vz=0; }
   const lim=T.half+RAND-.95, a=Math.abs(c.d); if(a>lim){ const s=Math.sign(c.d), nx=-O.tz*s,nz=O.tx*s, vn=c.vx*nx+c.vz*nz; c.x-=nx*(a-lim); c.z-=nz*(a-lim); c.d=s*lim;
-    if(vn>0){ c.vx-=nx*vn*1.25; c.vz-=nz*vn*1.25; const k=Math.max(.35,1-vn*.022*(.6+D.gras*.5)); c.vx*=k;c.vz*=k; c.bump=Math.max(c.bump,Math.min(1,vn/12)); if(vn>2) ton.krach(vn/14);
+    if(vn>0){ c.vx-=nx*vn*1.25; c.vz-=nz*vn*1.25; const k=Math.max(.35,1-vn*.022*(.6+D.gras*.5)); c.vx*=k;c.vz*=k; c.bump=Math.max(c.bump,Math.min(1,vn/12)); if(vn>2) ton.krach(vn/14); if(vn>5) c.dri=0;
       const t=Math.atan2(O.tx,O.tz), e=Math.atan2(Math.sin(t-c.h),Math.cos(t-c.h)); if(Math.abs(e)<1.4) c.h+=e*Math.min(1,.1+vn*.035); } }
 }
+// Drift: Die Lenkung bestimmt die Querlage, die Querlage bestimmt, wie eng die Kurve wird
+function drifte(c,hb,gas,br,steer,G,kraft,F,D,top,off,dt){ let V=Math.hypot(c.vx,c.vz), phi=Math.atan2(c.vx,c.vz), be=winkel(c.h-phi); const r=c.dri; c.driT+=dt; c.hbD=hb?(c.hbD||0)+dt:0;
+  c.steer+=clamp(steer-c.steer,-dt*7,dt*7); const zieht=hb||c.driT<.45;
+  c.driF=gas>0||zieht?Math.min(1,c.driF+dt*3):Math.max(0,c.driF-dt*1.5);                        // ohne Gas fängt sich das Heck
+  const soll=-r*(clamp(.30+.42*c.steer*r,-.08,.72)*c.driF+(hb?Math.min(.8,.15+Math.max(0,c.hbD-.3)*.9):0));
+  const quer=Math.abs(be), gmax=G*1.08/Math.max(V,7); let dphi=Math.sign(be)*gmax*.95*Math.min(1,quer/.6); { const w=6+V*.5, a=T.at(c.s+w,clamp(c.d*.7,-T.half*.6,T.half*.6),{}), e=winkel(Math.atan2(a.x-c.x,a.z-c.z)-phi); dphi=lerp(dphi,clamp(e*V/w*1.9,-gmax,gmax),[.2,.62,.85][+S.hilfe]||0); }      // Lenkhilfe hält die Kurvenlinie
+  const dbe=clamp((soll-be)*(c.driT<.5?6.5:4.5),-3.4,3.4);
+  phi+=dphi*dt; be+=dbe*dt; c.h=phi+be; c.gier=-(dphi+dbe);
+  const schub=(c.boost?9.5+15.5*kraft:15.5*kraft)*Math.max(0,1-Math.pow(V/top,1.7)); V+=dt*((hb?0:gas*schub*.72)-Math.sin(Math.min(quer,1.57))*8.5-(hb?6:0)-br*20*F.bremse/100-(gas>0?0:1.6)-(off&&V>9?V*.62*D.gras:0)-9.8*.45*(c.slope||0)*(Math.sin(phi)*(c.tx||0)+Math.cos(phi)*(c.tz||0))); V=Math.max(0,V);
+  c.vx=Math.sin(phi)*V; c.vz=Math.cos(phi)*V; c.x+=c.vx*dt; c.z+=c.vz*dt; const vf=V*Math.cos(be); c.rutsch=Math.abs(V*Math.sin(be)); c.beta=be; c.heck=.45;
+  if(c.rutsch>3.5) c.nitro=Math.min(1,c.nitro+dt*.24); c.v=vf; c.brems=br>.1; c.off=off;
+  if((c.driT>.55&&Math.abs(be)<.10)||V<5) c.dri=0; abschluss(c,dt); }
 function verorte(c,dt){ const p=T.project(c.x,c.z,c.idx); c.s=c.prog=p.s; c.d=p.d; c.idx=p.i; T.at(p.s,p.d,O); c.y=O.y; c.slope=O.slope; c.tx=O.tx;c.tz=O.tz;
   }
-function zurueck(c,s=c.prog){ c.weit=Math.max(c.weit||0,s); c.dr=0; T.at(Math.max(s,60),0,O); Object.assign(c,{x:O.x,z:O.z,h:O.h,vx:0,vz:0,v:0,steer:0,idx:null,heck:0,gier:0,beta:0}); verorte(c,0); c.y=O.y; }
+function zurueck(c,s=c.prog){ c.weit=Math.max(c.weit||0,s); c.dr=0; T.at(Math.max(s,60),0,O); Object.assign(c,{x:O.x,z:O.z,h:O.h,vx:0,vz:0,v:0,steer:0,idx:null,heck:0,gier:0,beta:0,dri:0}); verorte(c,0); c.y=O.y; }
 
 // ---------- Punkte ----------
 // Je Meter ein Punkt mal Faktor. Der Faktor wächst im roten Bereich, immer schneller; neben der Straße ist er weg.
