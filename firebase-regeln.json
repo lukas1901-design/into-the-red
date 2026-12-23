@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "raeume": {
+      "$raum": {
+        ".read": "auth != null && $raum.matches(/^bk-[a-z0-9]{1,8}$/)",
+        "$id": {
+          ".write": "auth != null && $id.beginsWith(auth.uid) && $raum.matches(/^bk-[a-z0-9]{1,8}$/)",
+          ".validate": "newData.hasChildren(['n', 'c', 'jt']) && $id.length < 60",
+          "n": { ".validate": "newData.isString() && newData.val().length <= 14" },
+          "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
+          "jt": { ".validate": "newData.isNumber()" },
+          "p": { "$i": { ".validate": "newData.isNumber() && $i.matches(/^[0-5]$/)" } },
+          "h": {
+            "r": { ".validate": "newData.isNumber()" },
+            "cfg": {
+              "land": { ".validate": "newData.isNumber()" },
+              "stufe": { ".validate": "newData.isNumber()" },
+              "code": { ".validate": "newData.isString() && newData.val().length <= 8" },
+              "wx": { ".validate": "newData.isString() && newData.val().length <= 8" },
+              "$other": { ".validate": false }
+            },
+            "$other": { ".validate": false }
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

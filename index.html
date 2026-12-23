@@ -74,7 +74,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}dt{font-wei
     <section id="online" hidden>
       <div class="ein" style="margin-top:10px"><label for="name">Dein Name</label><input type="text" id="name" maxlength="14" autocomplete="off">
       <label for="raum">Raumcode</label><div class="zeile"><input type="text" id="raum" maxlength="5" autocomplete="off" style="text-transform:uppercase"><button class="k" id="beitreten">Beitreten</button></div></div>
-      <div class="zeile" style="margin-top:8px"><button class="k" id="eroeffnen" style="flex:1">Neuen Raum eröffnen</button><button class="k" id="verlassen" hidden>Raum verlassen</button></div>
+      <div class="zeile" style="margin-top:8px"><button class="k" id="eroeffnen" style="flex:1">Neuen Raum eröffnen</button><button class="k" id="einladen" hidden style="flex:1">Einladungslink kopieren</button><button class="k" id="verlassen" hidden>Raum verlassen</button></div>
       <p class="hin" id="netz" role="status"></p><ul id="leute"></ul>
     </section>
     <div id="renn">
@@ -143,6 +143,8 @@ tr.ich td{background:#fff;color:var(--blau);font-weight:700}
 <script src="strecke.js"></script>
 <script src="bild.js"></script>
 <script src="welt.js"></script>
+<script src="firebase-config.js"></script>
+<script src="online.js"></script>
 <script src="spiel.js"></script>
 </body>
 </html>
