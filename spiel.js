@@ -146,7 +146,9 @@ function zeichne(dt,bild){
 }
 
 // ---------- Fahrt ----------
-const ladeAn=(t,f)=>{ if(!bereit) return; $('ladeT').textContent=t; $('lade').hidden=false; setTimeout(()=>{ try{ f(); }finally{ $('lade').hidden=true; } },30); };
+function ladeOrt(){ const l=$('loch').getBoundingClientRect(), m=!$('menu').hidden&&l.width>0, p=x=>m?x+'px':''; Object.assign($('lade').style,{inset:m?'auto':'',left:p(l.left),top:p(l.top),width:p(l.width),height:p(l.height)}); $('lade').classList.toggle('drin',m); }
+addEventListener('resize',ladeOrt); ladeOrt();
+const ladeAn=(t,f)=>{ if(!bereit) return; ladeOrt(); $('ladeT').textContent=t; $('lade').hidden=false; setTimeout(()=>{ try{ f(); }finally{ $('lade').hidden=true; } },30); };
 function starte(cfg,opt={}){ const c=sauber(cfg); mode='laden'; $('menu').hidden=true; $('pause').hidden=true; pausiert=false; if(S.grafik==='auto') qual();
   ladeAn('Straße wird gebaut',()=>{ raeumeAutos(); ladeWelt(c); fahrt={cfg:c,opt,t0:0}; const n=S.modus==='split'?2:1;
     cars.push(neuesAuto('p',n===2?'Spieler 1':(S.name||'Du'),CAR_COLORS[S.farbe],opt.platz||0)); if(n===2) cars.push(neuesAuto('p','Spieler 2',CAR_COLORS[(+S.farbe+2)%8],1));
