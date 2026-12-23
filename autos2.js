@@ -144,7 +144,7 @@ FORMEN.hornisse={ hof:[.66,.36,2.26], felge:3, schatten:[.97,1.0], L:[-2.22,2.40
   kab:{ z0:.68,z1:-1.96, d0:-.06,d1:-1.36, wu:.775,wo:.545, dach:kurve([-1.9,1.075],[-1.6,1.150],[-1.2,1.225],[-.75,1.265],[-.35,1.262],[-.05,1.225]), nV:3.8,nH:4.6, loch:[4,.92,.90], krumm:1.1, krummH:1.25 } };
 KITMASS.hornisse={ zV:2.40,zH:-2.22,yv:.140,ys:.190,yh:.300,w:.95,vonS:.84,bisS:-.80, heck:[-1.86,.74], gt:[-1.74,.78,.19], str:[[.74,2.12],[-.92,-.12]], zVr:1.78,sx:.80 };
 SITZ.hornisse={sitz:[-.09,.10],auge:[.32,1.060,-.40],haube:[0,1.08,.76],an:[.32,.880,.37]};
-FENSTER.hornisse={ v:punkte2(frontV(FORMEN.hornisse,.10,.93,.94,.03)), s:bandS(FORMEN.hornisse,.17,.84,9,-.66,[.17,.34]) };
+FENSTER.hornisse={ v:punkte2(frontV(FORMEN.hornisse,.10,.93,.94,.03)), s:bandS(FORMEN.hornisse,.17,.84,9,-.55,[.19,.34]).map(([z,y])=>[z<-.40?z-Math.max(0,y-.95)*.42:z,y]) };
 AUTOS.push({id:'hornisse',name:'Hornisse',art:'Kantiger Sportwagen',ps:510,vmax:262,grip:102,bremse:102,masse:1.0,wild:1.1,ton:.88,f:'#2a7fd0',rf:0});
 TEILE.hornisse=(D,pr,pk,add,b2,schR,schK)=>{ const S='S',V='V',H='H',O='O',k=kabM(D);
   // Seitenscheibe endet an der schrägen Türlinie, dahinter die spitze Ecke und die lange Heckscheibe
