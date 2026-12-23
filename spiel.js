@@ -10,7 +10,7 @@ const km=m=>(Math.max(0,m)/1000).toFixed(1).replace('.',',');
 const DEF={ modus:'solo', land:6, fest:'', code:'', stufe:0, wx:'zufall', cam:'cockpit', farbe:0, hilfe:1, sens:100, grafik:'auto', ton:60, warn:true, wackel:ruhig?0:100, autoQ:null, name:'', raum:'', tz:'nacht', grip:100, ps:400, vmax:245, bremse:100, maus:false, mausS:50, mausL:'gas', mausR:'bremse', tasten:null, unschaerfe:ruhig||touchy?0:50, korn:touchy?30:50, karte:false };
 // Werkswerte des Autos; online fahren alle damit, sonst gewinnt der stärkste Regler
 const NORM={ grip:100, ps:400, vmax:245, bremse:100 }, werte=()=>fahrt&&fahrt.opt.r?NORM:S, vtop=c=>c.kind==='p'?werte().vmax/3.6:VMAX;
-const AKTION=[['links','Links lenken',['KeyA','ArrowLeft']],['rechts','Rechts lenken',['KeyD','ArrowRight']],['gas','Gas',['KeyW','ArrowUp']],['bremse','Bremse, rückwärts',['KeyS','ArrowDown']],['drift','Drift',['Space','']],['nitro','Nitro',['ShiftLeft','ShiftRight']],['kamera','Kamera wechseln',['KeyC','']],['zurueck','Zurück auf die Straße',['KeyR','']],['auf','Zu den anderen aufschließen',['KeyT','']],['pause','Pause',['KeyP','']],['stumm','Ton ein und aus',['KeyM','']]], tastenNorm=()=>Object.fromEntries(AKTION.map(a=>[a[0],[...a[2]]]));
+const AKTION=[['links','Links lenken',['KeyA','ArrowLeft']],['rechts','Rechts lenken',['KeyD','ArrowRight']],['gas','Gas',['KeyW','ArrowUp']],['bremse','Bremse, rückwärts',['KeyS','ArrowDown']],['drift','Handbremse',['Space','']],['nitro','Nitro',['ShiftLeft','ShiftRight']],['kamera','Kamera wechseln',['KeyC','']],['zurueck','Zurück auf die Straße',['KeyR','']],['auf','Zu den anderen aufschließen',['KeyT','']],['pause','Pause',['KeyP','']],['stumm','Ton ein und aus',['KeyM','']]], tastenNorm=()=>Object.fromEntries(AKTION.map(a=>[a[0],[...a[2]]]));
 let S={...DEF}; try{ const a=JSON.parse(localStorage.getItem('blindkurve')||'{}'); if(a.stufe==null&&a.diff!=null) a.stufe=a.diff; for(const k in DEF) if(k in a) S[k]=a[k]; }catch(e){}
 if(typeof S.wackel==='boolean') S.wackel=S.wackel?100:0; { const n=tastenNorm(); for(const k in n) if(S.tasten&&Array.isArray(S.tasten[k])) n[k]=[0,1].map(i=>String(S.tasten[k][i]||'')); S.tasten=n; } for(const [k,a,z] of [['grip',60,140],['ps',150,800],['vmax',160,320],['bremse',60,150],['wackel',0,100],['unschaerfe',0,100],['korn',0,100],['mausS',10,100]]) S[k]=Number.isFinite(+S[k])?clamp(+S[k],a,z):DEF[k];
 const rein=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
@@ -48,18 +48,22 @@ function raeumeAutos(){ for(const c of [...cars]) autoWeg(c); cars=[]; for(const
 function fahre(c,inp,dt){
   const F=werte(), kraft=Math.pow(F.ps/400,.75), sens=S.sens/100, D=STUFEN[fahrt.cfg.stufe], grip=griff(c.s)*F.grip/100; let steer=clamp(inp.steer*sens,-1,1), gas=inp.gas, br=inp.brems;
   const fx=Math.sin(c.h),fz=Math.cos(c.h), rx=-fz,rz=fx; let vf=c.vx*fx+c.vz*fz, vl=c.vx*rx+c.vz*rz; const sp=Math.abs(vf), off=Math.abs(c.d)>T.half;
-  const G=21*grip*(off?1-.45*D.gras:1);
-  if(+S.hilfe&&sp>6){ const a=T.at(c.s+8+sp*.42,clamp(c.d*.8,-T.half*.75,T.half*.75),{}), w=Math.atan2(a.x-c.x,a.z-c.z)-c.h, e=-Math.atan2(Math.sin(w),Math.cos(w)), need=clamp(e*2.2*sp/12,-1,1), m=(+S.hilfe===2?.75:.38)*(1-.55*Math.abs(inp.steer)); steer=clamp(steer+need*m,-1,1); }
+  const G=21*grip*(off?1-.45*D.gras:1), hb=inp.drift&&vf>1; if(hb) gas=0;
+  const beta=sp>3?Math.atan2(vl,sp):0, quer=Math.abs(beta); c.heck=c.heck||0; if(hb&&sp>6) c.heck=Math.min(1,c.heck+dt*7); else c.heck=Math.max(0,c.heck-dt*(sp<5?4:gas>0&&quer>.14&&vl*steer<0?.32:1.9)); const heck=c.heck;
+  if(+S.hilfe&&sp>6){ const a=T.at(c.s+8+sp*.42,clamp(c.d*.8,-T.half*.75,T.half*.75),{}), w=Math.atan2(a.x-c.x,a.z-c.z)-c.h, e=-Math.atan2(Math.sin(w),Math.cos(w)), need=clamp(e*2.2*sp/12,-1,1), m=(+S.hilfe===2?.75:.38)*(1-.55*Math.abs(inp.steer))*(1-.85*heck); steer=clamp(steer+need*m,-1,1); }
   if(fahrt.cfg.stufe===0&&vf>12){ const lim=T.limit(c.idx,21*grip*1.02,200,24*grip); if(vf>lim*1.08) { gas=0; br=Math.max(br,clamp((vf/lim-1.08)*4,0,.8)); } }
   c.steer+=clamp(steer-c.steer,-dt*(Math.abs(steer)<Math.abs(c.steer)?9:5.2),dt*(Math.abs(steer)<Math.abs(c.steer)?9:5.2));
   c.boost=inp.nitro&&c.nitro>0&&gas>0&&vf>5; if(c.boost) c.nitro=Math.max(0,c.nitro-dt*.36);
   const top=F.vmax/3.6*(c.boost?1.2:1)*(c.wind?1.05:1);
-  if(gas>0) vf+=dt*gas*((c.boost?9.5+15.5*kraft:15.5*kraft)*Math.max(0,1-Math.pow(Math.max(vf,0)/top,1.7))+(vf<0?14:0)); else vf-=Math.sign(vf)*Math.min(sp,dt*(1.6+sp*.03));
+  if(gas>0) vf+=dt*gas*(1-.4*heck)*((c.boost?9.5+15.5*kraft:15.5*kraft)*Math.max(0,1-Math.pow(Math.max(vf,0)/top,1.7))+(vf<0?14:0)); else vf-=Math.sign(vf)*Math.min(sp,dt*(1.6+sp*.03));
   if(vf>top) vf-=dt*8; if(br>0){ if(vf>.6) vf=Math.max(0,vf-dt*br*27*grip*F.bremse/100); else vf=Math.max(-9,vf-dt*br*8); }
   if(off&&sp>9) vf-=vf*dt*.62*D.gras; vf-=dt*9.8*.45*(c.slope||0)*(fx*(c.tx||0)+fz*(c.tz||0));
-  const drift=inp.drift&&sp>11; let w=c.steer*Math.min(1.55,G*1.12/Math.max(sp,1))*Math.min(1,sp/6)*Math.sign(vf||1); if(drift){ w*=1.5; vf-=dt*5.5; }
-  c.h-=w*dt; const halt=drift?1.7:(8.5*grip*(off?.6:1)); vl*=Math.exp(-halt*dt); c.rutsch=Math.abs(vl);
-  if(drift&&c.rutsch>3.5) c.nitro=Math.min(1,c.nitro+dt*.24); else if(c.wind) c.nitro=Math.min(1,c.nitro+dt*.13); else if(!c.boost) c.nitro=Math.min(1,c.nitro+dt*.018);
+  if(hb) vf=Math.max(0,vf-dt*(sp>6?7.5:12)*Math.min(1,grip));
+  let w=c.steer*Math.min(1.55,G*1.12/Math.max(sp,1))*Math.min(1,sp/6)*Math.sign(vf||1)*(1+2*heck);
+  if(heck>.02){ if(w*beta<0) w*=Math.max(0,1-quer/(hb?1.3:.95)); w+=beta*(hb?.3:1.05)*heck; }      // Querlage begrenzen, Heck richtet sich mit der Zeit wieder aus
+  c.gier=(c.gier||0)+(w-(c.gier||0))*Math.min(1,dt*lerp(40,8,heck)); c.h-=c.gier*dt; c.beta=beta*Math.min(1,heck*2);
+  const halt=lerp(8.5*grip*(off?.6:1),1.35*Math.min(1,grip),Math.min(1,heck*1.6)), vl0=vl; vl*=Math.exp(-halt*dt); if(heck>.05&&gas>0) vf+=(Math.abs(vl0)-Math.abs(vl))*Math.sin(quer)*1.1; c.rutsch=Math.abs(vl);
+  if(heck>.3&&c.rutsch>3.5) c.nitro=Math.min(1,c.nitro+dt*.24); else if(c.wind) c.nitro=Math.min(1,c.nitro+dt*.13); else if(!c.boost) c.nitro=Math.min(1,c.nitro+dt*.018);
   const f2x=Math.sin(c.h),f2z=Math.cos(c.h); c.vx=fx*vf+rx*vl; c.vz=fz*vf+rz*vl; c.x+=c.vx*dt; c.z+=c.vz*dt; void f2x;void f2z;
   c.v=vf; c.brems=br>.1; c.off=off; verorte(c,dt);
   if(c.s<30){ c.z+=dt*20; if(c.vz<0) c.vz=0; }
@@ -69,7 +73,7 @@ function fahre(c,inp,dt){
 }
 function verorte(c,dt){ const p=T.project(c.x,c.z,c.idx); c.s=c.prog=p.s; c.d=p.d; c.idx=p.i; T.at(p.s,p.d,O); c.y=O.y; c.slope=O.slope; c.tx=O.tx;c.tz=O.tz;
   }
-function zurueck(c,s=c.prog){ c.weit=Math.max(c.weit||0,s); c.dr=0; T.at(Math.max(s,60),0,O); Object.assign(c,{x:O.x,z:O.z,h:O.h,vx:0,vz:0,v:0,steer:0,idx:null}); verorte(c,0); c.y=O.y; }
+function zurueck(c,s=c.prog){ c.weit=Math.max(c.weit||0,s); c.dr=0; T.at(Math.max(s,60),0,O); Object.assign(c,{x:O.x,z:O.z,h:O.h,vx:0,vz:0,v:0,steer:0,idx:null,heck:0,gier:0,beta:0}); verorte(c,0); c.y=O.y; }
 
 // ---------- Punkte ----------
 // Je Meter ein Punkt mal Faktor. Der Faktor wächst im roten Bereich, immer schneller; neben der Straße ist er weg.
@@ -149,9 +153,9 @@ const qA=new THREE.Quaternion(),qB=new THREE.Quaternion(),eA=new THREE.Euler(0,0
 function autoLage(c,dt){ const m=c.mesh; m.position.set(c.x,c.y,c.z); const r=(c.roll||0)+((-c.steer*Math.min(1,Math.abs(c.v)/30)*.035)-(c.roll||0))*Math.min(1,dt*6); c.roll=r; const cos=c.tx!=null?Math.sin(c.h)*c.tx+Math.cos(c.h)*c.tz:1; m.rotation.set(-Math.atan(c.slope||0)*cos,c.h,-r); c.rad+=c.v*dt/.384; m.userData.stelle(c); m.visible=!c.weg;
   const vt=vtop(c),g=[0,.19,.32,.47,.63,.8,9],a=Math.abs(c.v)/vt; let i=1; while(a>g[i])i++; c.gang=Math.min(i,6); const lo=g[i-1],hi=i>5?.96:g[i]; let rz=clamp(.28+.72*(a-lo)/(hi-lo),.12,1); if(c.boost) rz=Math.max(rz,.93); c.rpm=(c.rpm||0)+(rz-(c.rpm||0))*Math.min(1,dt*12); c.bump*=Math.exp(-dt*5); }
 function stelleKamera(v,dt){ const c=v.car,cam=v.cam,[,,w,h]=v.r,asp=w/h, sp=clamp(Math.abs(c.v)/VMAX,0,1.2), basis=clamp(2*Math.atan(Math.tan(.83)/asp)*57.3,50,82); v.fov+=(basis+(v.art==='hinten'?-6:0)+sp*8+(c.boost?9:0)-v.fov)*Math.min(1,dt*5); cam.fov=v.fov; cam.aspect=asp;
-  const wk=S.wackel/100, zz=wk*((c.off?.018:.0035)*sp+c.bump*.09), jx=(Math.random()-.5)*zz,jy=(Math.random()-.5)*zz; v.look+=(c.steer*-.13-v.look)*Math.min(1,dt*5); v.pitch=(v.pitch||0)+(((c.brems?-.02:0)+(c.boost?.014:0))-(v.pitch||0))*Math.min(1,dt*6);
+  const wk=S.wackel/100, zz=wk*((c.off?.018:.0035)*sp+c.bump*.09), jx=(Math.random()-.5)*zz,jy=(Math.random()-.5)*zz; v.look+=(c.steer*-.13-(c.beta||0)*.55-v.look)*Math.min(1,dt*5); v.pitch=(v.pitch||0)+(((c.brems?-.02:0)+(c.boost?.014:0))-(v.pitch||0))*Math.min(1,dt*6);
   qA.setFromEuler(c.mesh.rotation);
-  if(v.art==='hinten'){ const f=c.h, k=Math.min(1,dt*6); v.ch=v.ch==null?f:v.ch+Math.atan2(Math.sin(f-v.ch),Math.cos(f-v.ch))*k; vA.set(c.x-Math.sin(v.ch)*(5.9+sp*1.2),c.y+2.0,c.z-Math.cos(v.ch)*(5.9+sp*1.2)); vA.x+=jx;vA.y+=jy; cam.position.copy(vA); vB.set(c.x+Math.sin(v.ch)*7,c.y+1.05+c.slope*7,c.z+Math.cos(v.ch)*7); cam.up.set(0,1,0); cam.lookAt(vB); }
+  if(v.art==='hinten'){ const f=c.h-(c.beta||0)*.7, k=Math.min(1,dt*6); v.ch=v.ch==null?f:v.ch+Math.atan2(Math.sin(f-v.ch),Math.cos(f-v.ch))*k; vA.set(c.x-Math.sin(v.ch)*(5.9+sp*1.2),c.y+2.0,c.z-Math.cos(v.ch)*(5.9+sp*1.2)); vA.x+=jx;vA.y+=jy; cam.position.copy(vA); vB.set(c.x+Math.sin(v.ch)*7,c.y+1.05+c.slope*7,c.z+Math.cos(v.ch)*7); cam.up.set(0,1,0); cam.lookAt(vB); }
   else { const eye=v.art==='haube'?vA.set(0,1.13,1.02):vA.set(0,1.0,.3); eye.x+=jx; eye.y+=jy; eA.set(-(v.art==='haube'?.05:.1)+v.pitch,Math.PI+v.look,c.roll*.5||0); qB.setFromEuler(eA); if(v.art==='cockpit'){ v.kcam.position.copy(eye); v.kcam.quaternion.copy(qB); v.kcam.fov=v.fov; v.kcam.aspect=asp; v.kcam.updateProjectionMatrix(); } cam.position.copy(eye).applyQuaternion(qA).add(c.mesh.position); cam.quaternion.copy(qA).multiply(qB); }
   cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 function kamera(){ const a=['cockpit','haube','hinten']; S.cam=a[(a.indexOf(S.cam)+1)%3]; views.forEach(v=>v.art=S.cam); malEinst(); save(); }
