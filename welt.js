@@ -137,10 +137,11 @@ function buildWorld(T,opt){ const NACHT=opt.tz==='nacht'?1:0, ABEND=opt.tz==='ab
     tick(dt){ zt+=dt; M.tex.lava.offset.x+=dt*.0016; M.tex.glut.offset.copy(M.tex.lava.offset); },
     zahl:()=>[stuecke.size,kacheln.size],
     hoehe:(x,z,d,y)=>Math.max(flaeche(x,z),y+bankH(Math.abs(d))),
-    fest(s){ const n=Math.floor(s/STEP/STK),o=[]; for(let k=n-1;k<=n+1;k++){ const v=stuecke.get(k); if(v) o.push(v.fest); } return o; },
-    umlegen(h){ h.weg=true; for(const [m,k] of h.um){ m.getMatrixAt(k,M4); M4.scale(V(.001,.001,.001)); m.setMatrixAt(k,M4); m.instanceMatrix.needsUpdate=true; } },
+    fest(s){ const n=Math.floor(s/STEP/STK),o=[]; for(let k=n-1;k<=n+1;k++){ const v=stuecke.get(k); if(v) o.push(v.fest); } if(wr.wild) o.push(wr.wild.fest); return o; },
+    umlegen(h){ h.weg=true; if(h.obj) h.obj.visible=false; for(const [m,k] of h.um){ m.getMatrixAt(k,M4); M4.scale(V(.001,.001,.001)); m.setMatrixAt(k,M4); m.instanceMatrix.needsUpdate=true; } },
     pegel:s=>{ const t=THEMES[LEVELS[T.env(s,eN).w>.5?eN.b:eN.a].id]; return t.sea?[MEER,'im Meer']:t.lava?[LAVA,'in der Lava']:null; },
     dispose(){ for(const v of [...stuecke.values(),...kacheln.values()]) v.weg(); eigenG.forEach(g=>g.dispose()); pool.children.forEach(o=>o.dispose()); himmel.geometry.dispose(); fl.dispose(); meer.material.dispose(); lava.material.dispose(); tg.dispose(); fg.dispose(); regen.material.dispose(); flocken.material.dispose(); if(sun.shadow.map) sun.shadow.map.dispose(); root.parent&&root.parent.remove(root); } };
+  wr.wild=T.land===1||T.land>5?makeWild(T,opt,root,(x,z,d,y)=>wr.hoehe(x,z,d,y)):null;
   return wr;
 }
 const CAR_COLORS=['#b3120c','#d99a00','#0b3f8f','#dcdcd8','#0c5a33','#c23a6b','#46247e','#d4500a'];

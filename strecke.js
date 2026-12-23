@@ -3,7 +3,7 @@
 // Die Fahrtrichtung bleibt immer unter 90 Grad zur Hauptrichtung +z: So kann sich die Straße nie selbst kreuzen.
 const LEVELS = [
   { id:'insel',  name:'Insel',      hint:'Weite Kurven am Meer', wild:.30, slope:.045, minR:40, grip:1 },
-  { id:'wald',   name:'Herbstwald', hint:'Flüssig und hügelig',  wild:.45, slope:.07,  minR:34, grip:1 },
+  { id:'wald',   name:'Herbstwald', hint:'Flüssig und hügelig, mit Wildwechsel',  wild:.45, slope:.07,  minR:34, grip:1 },
   { id:'canyon', name:'Canyon',     hint:'Schnell, dann eng',    wild:.5,  slope:.06,  minR:29, grip:.96 },
   { id:'stadt',  name:'Nachtstadt', hint:'Dunkel und eckig',     wild:.6,  slope:.03,  minR:25, grip:1 },
   { id:'alpen',  name:'Alpenpass',  hint:'Steil und glatt',      wild:.75, slope:.11,  minR:24, grip:.8 },
