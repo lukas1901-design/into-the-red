@@ -108,3 +108,30 @@ TEILE.dachs=(D,pr,pk,add,b2,schR,schK)=>{ const S='S',V='V',H='H',O='O';
   for(const s of [1,-1]){ const g=rundEck([[s*.700,.600],[s*.790,.610],[s*.815,.985],[s*.690,.985]],[.03,.03,.04,.04]); if(s>0) schR.push([H,g]); const m=mulde(pr,H,g,.04,.93); add('gehaeuse',m.wand); add('gehaeuse',m.boden); add('schwarz',m.kante); add('rotklar',pr.lege(H,g,.0015,.04)); add('rueck',linieTief(pr,H,[[s*.725,.635],[s*.765,.640],[s*.785,.955],[s*.718,.955],[s*.725,.635]],.012,.014)); }
   fuge2(pr,add,H,[[-.655,1.03],[-.645,.62],[-.56,.565],[.56,.565],[.645,.62],[.655,1.03]]); add('schild',pr.lege(H,rundEck([[-.24,.700],[.24,.700],[.24,.805],[-.24,.805]],.008),.008)); gitter(pr,add,H,rundEck([[-.52,.375],[.52,.375],[.56,.480],[-.56,.480]],.04),schR,.05);
   spiegelTeile(add,pk,1.065,.50,.10,.066); };
+
+// ---------- Marder: nach der zweiten Zeichnung von Lukas, ab Werk mit Heckflügel ----------
+FORMEN.marder={ hof:[.68,.665,2.08], felge:1, schatten:[.94,.92], L:[-1.98,2.26], achse:[1.27,-1.28], r:.366, breit:.262, spur:.768, nV:4.4, nH:5.4,
+  schwelle:kurve([-1.98,.29],[-1.7,.205],[.9,.175],[1.7,.170],[2.26,.200]), gurt:kurve([-1.98,.715],[-1.62,.860],[-1.2,.955],[-.3,.965],[.75,.955],[1.27,.920],[1.72,.860],[2.02,.760],[2.26,.640]), w:kurve([-1.98,.860],[-1.28,.945],[-.35,.885],[.55,.885],[1.27,.930],[2.26,.850]),
+  kante:{ t:kurve([-1.98,.66],[-1.1,.66],[.3,.60],[1.3,.66],[2.26,.62]), a:kurve([-1.98,.004],[-1.2,.014],[-.2,.012],[.8,.014],[2.26,.002]), tal:kurve([-1.0,.0],[-.55,.032],[.45,.030],[.9,.0]), w:.08 }, schulter:[[-1.28,.044,.44],[1.27,.030,.40]], haubeK:{ f:.42, a:kurve([.95,.010],[1.5,.016],[2.05,.004]), w:.08 },
+  seite:kurve([0,-.050],[.12,-.010],[.36,.0],[.62,.004],[.78,-.006],[.90,-.026],[1,-.066]), bauch:.028, vorn:kurve([0,-.170],[.12,-.075],[.30,.0],[.50,.018],[.70,-.020],[.85,-.085],[1,-.210]), hinten:kurve([0,.170],[.15,.085],[.40,.012],[.65,.0],[.85,.020],[1,.080]), haube:.045,
+  kab:{ z0:1.00,z1:-1.60, d0:.20,d1:-.44, wu:.775,wo:.555, dach:kurve([-1.6,1.07],[-1.2,1.165],[-.75,1.265],[-.38,1.335],[.0,1.360],[.30,1.325]), nV:3.2,nH:3.4, loch:[3,.93,.88], krumm:1.2, krummH:1.36 } };
+KITMASS.marder={ zV:2.26,zH:-1.98,yv:.205,ys:.215,yh:.300,w:.94,vonS:.82,bisS:-.82, heck:[-1.80,.62], gt:[-1.60,.74,.205], platte:[[.06,-.065],[-.36,-.080],[-.46,.140],[.03,.030]], str:[[1.04,1.92],[-.40,.14],[-1.90,-1.74]], zVr:1.75,sx:.80 };
+SITZ.marder={sitz:[-.07,.06],auge:[.32,1.130,-.20],haube:[0,1.16,1.00],an:[.32,.945,.57]};
+FENSTER.marder={ v:punkte2(frontV(FORMEN.marder,.10,.93,.94,.04)), s:bandS(FORMEN.marder,.17,.84,9,-9,[.20,.34]) };
+AUTOS.push({id:'marder',name:'Marder',art:'Coupé mit Flügel',ps:350,vmax:246,grip:101,bremse:105,masse:.93,wild:1.05,ton:.94,f:'#46247e',rf:1,w:2});
+TEILE.marder=(D,pr,pk,add,b2,schR,schK)=>{ const S='S',V='V',H='H',O='O';
+  fenster(pk,add,S,bandS(D,.15,.86,9,-.55,[.20,.3]),schK,true); fenster(pk,add,S,bandS(D,.17,.84,-.61,-9,[.2,.34]),schK,true); fenster(pk,add,V,frontV(D,.06,.90,.95),schK); fenster(pk,add,O,heckO(D,.36,.92,.80),schK);
+  b2('fuge',pr.linie(S,[[.76,.955],[.90,.70],[.80,.655],[.695,.560],[.690,.300],[-.44,.315],[-.50,.60],[-.57,.955]])); b2('griffM',pr.lege(S,rundEck([[-.20,.765],[-.42,.765],[-.42,.820],[-.20,.820]],.026),.0012)); b2('lack',griff(pr,-.31,.793));
+  b2('matt',pr.linie(S,[[.80,.235],[.40,.240],[0,.252],[-.40,.275],[-.70,.312]],.030,.004)); fuge2(pr,add,O,[[-.74,1.05],[-.69,1.58],[-.54,1.86],[0,1.94],[.54,1.86],[.69,1.58],[.74,1.05]]); fuge2(pr,add,O,[[-.62,-1.55],[-.60,-1.82],[.60,-1.82],[.62,-1.55]]);
+  // Schlitze hinter dem Vorderrad und hinter dem Hinterrad
+  for(const l of [[[.795,.265],[.735,.265],[.735,.560],[.780,.590]],[[-1.765,.300],[-1.825,.330],[-1.825,.540],[-1.765,.570]]]){ const g=rundEck(l,.020); schR.push([S,g]); const m=mulde(pr,S,g,.05,.86); b2('matt',m.wand); b2('innen',m.boden); b2('schwarz',m.kante); }
+  // Front: liegende, runde Leuchten und große runde Gittereinlässe an den Ecken
+  for(const s of [1,-1]){ lampe(pr,add,rundEck([[s*.50,.600],[s*.80,.605],[s*.860,.665],[s*.820,.735],[s*.56,.715]],[.05,.05,.05,.05,.06]),[[s*.605,.655,.036],[s*.725,.664,.040]],schR,s); add('tagl',linieTief(pr,V,[[s*.530,.612],[s*.795,.616],[s*.846,.666]],.009,.006));
+    const g=Array.from({length:44},(_,i)=>{ const a=i/44*Math.PI*2; return [s*(.635+Math.cos(a)*.150),.385+Math.sin(a)*.138]; }); if(s>0) schR.push([V,g]); const m=mulde(pr,V,g,.10,.90); add('matt',m.wand); add('innen',m.boden); add('schwarz',m.kante); add('chrom',pr.linie(V,g,.008,.004,true)); add('waben',tiefer(pr,V,g,.018,.97,.062)); }
+  gitter(pr,add,V,rundEck([[-.36,.285],[.36,.285],[.40,.400],[-.40,.400]],.035),schR,.09); add('schild',pr.lege(V,rundEck([[-.23,.440],[.23,.440],[.23,.498],[-.23,.498]],.006),.012));
+  // Heck: je ein schmaler Leuchtschlitz bis um die Ecke, Auspuff unten außen
+  for(const s of [-1,1]){ const g=rundEck([[s*.47,.618],[s*.80,.606],[s*.80,.676],[s*.50,.662]],.018); if(s>0) schR.push([H,g]); const m=mulde(pr,H,g,.035,.95); add('gehaeuse',m.wand); add('schwarz',m.boden); add('schwarz',m.kante); add('rotklar',pr.lege(H,g,.001,.04)); add('rueck',linieTief(pr,H,[[s*.51,.640],[s*.78,.641]],.024,.012)); } b2('rueck',pr.linie(S,[[-1.70,.641],[-1.90,.641]],.022,.004));
+  add('schild',pr.lege(H,rundEck([[-.24,.445],[.24,.445],[.24,.550],[-.24,.550]],.008),.008)); gitter(pr,add,H,rundEck([[-.40,.300],[.40,.300],[.42,.385],[-.42,.385]],.03),schR,.05); auspuffe(add,[[.56,.300],[-.56,.300]],.056,D.L[0]+.17);
+  // Lüftungslamellen unter der Heckscheibe, decken den Übergang zum Heckdeckel
+  { const alle=new Projektor([pr.g,pk.g]); add('fuge',alle.lege(O,rundEck([[-.55,-1.52],[.55,-1.52],[.50,-1.19],[-.50,-1.19]],.05),.006,.025)); lamellen(alle,add,z=>lerp(.50,.46,(z+1.52)/.33),-1.20,-1.51,5,'schwarz',.020); }
+  spiegelTeile(add,pk,1.005,.52,.10,.062); };
