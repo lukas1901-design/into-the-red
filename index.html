@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Into the Red</title>
+<meta name="claude:search" content="Into the Red ist ein realistisches 3D-Fahrspiel aus der Fahrersicht auf einer endlosen Straße, die beim Fahren zufällig weitergebaut wird. Man fährt frei allein, zu zweit am geteilten Bildschirm oder online mit Raumcode durch sechs wechselnde Landschaften. Schwierigkeit, Wetter und Einstellungen sind wählbar. Sportwagen mit echtem Cockpit, fotografierte Oberflächen. Das Menü sieht aus wie ein blaues Autobahnschild; auch: Endless Driving, Autorennen, Racing Game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--blau:#0b4ea2;--tief:#083a7a;--gelb:#ffcc00;--braun:#7b3f17;--rot:#d5281f;--w:#fff;--k:#15171b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#9fc6dc;color:var(--w);font:500 17px/1.4 "Barlow Semi Condensed","DIN Alternate","Arial Narrow",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+#bild{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:#fff}
+</style>
+</head>
+<body>
+<canvas id="bild" aria-label="Rennansicht"></canvas>
+
+<style>
+#menu{position:fixed;inset:0 auto 0 0;width:min(480px,100%);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex}
+.schild{background:var(--blau);border-radius:18px;padding:6px;display:flex;flex-direction:column;width:100%;box-shadow:0 10px 30px #0006}
+.schild>.in{border:3px solid var(--w);border-radius:13px;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.rolle{overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 18px;flex:1;touch-action:pan-y}
+#menu header{display:flex;align-items:center;gap:10px;padding:12px 16px 0;flex-wrap:wrap}
+h1{font-size:44px;line-height:1;margin:0;font-weight:700;flex:1}
+h2{font-size:19px;font-weight:600;margin:20px 0 8px}
+.wahl{display:flex;border:2px solid var(--w);border-radius:10px;overflow:hidden}
+.wahl button{flex:1;min-height:44px;background:none;border:0;border-left:2px solid var(--w);padding:4px 6px;font-weight:600}
+.wahl button:first-child{border-left:0}
+.wahl button[aria-pressed=true]{background:var(--w);color:var(--blau)}
+#land{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#land button{background:var(--braun);border:2px solid var(--w);border-radius:10px;padding:0 0 6px;text-align:left;overflow:hidden;line-height:1.15;display:flex;flex-direction:column;justify-content:flex-start}
+#land img{object-fit:cover;display:block;width:100%;height:62px;margin-bottom:5px}
+#land b,#land small{display:block;padding:0 8px}
+#land small{font-size:13.5px;opacity:.92}
+#land button[aria-pressed=true]{outline:4px solid var(--gelb);outline-offset:-1px}
+#land .reise{grid-column:1/-1}
+.strecke{background:var(--tief);border-radius:10px;padding:10px}
+#karte{display:block;width:100%;height:92px}
+.zeile{display:flex;gap:8px;align-items:center}.zeile .k{flex:none;padding:0 9px}
+input[type=text]{width:100%;height:44px;border:0;border-radius:8px;background:#fff;color:var(--k);padding:0 10px;font-weight:600;user-select:text;-webkit-user-select:text}
+#code{text-transform:uppercase}#code::placeholder{text-transform:none;color:#5b6470;font-weight:500}
+.k{min-height:44px;border:2px solid #fff;background:none;border-radius:8px;padding:0 12px;font-weight:600}
+.k:hover{background:#fff;color:var(--blau)}
+#info{margin:8px 0 0;font-size:15.5px;line-height:1.3}
+.paar{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 14px}
+.start{background:var(--gelb);color:#111;border:0;border-radius:0;min-height:62px;font-size:27px;font-weight:700;width:100%}
+.start:hover{background:#ffda47}.start:disabled{background:#c9ced6;color:#444;cursor:default}
+details{margin-top:18px;border-top:2px solid #ffffff66;padding-top:6px}summary{font-size:19px;font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+summary::after{content:"+";margin-left:auto;font-size:26px}details[open] summary::after{content:"–"}
+.ein{display:grid;grid-template-columns:1fr 1.6fr;gap:8px 12px;align-items:center}
+.ein select{height:44px;border:0;border-radius:8px;background:#fff;color:var(--k);padding:0 8px;font-weight:600;width:100%;font-size:16px}
+.ein input[type=range]{width:100%;height:44px;accent-color:var(--gelb)}
+.ein input[type=checkbox]{width:26px;height:26px;accent-color:var(--gelb);margin:9px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}dt{font-weight:700}dd{margin:0}
+#online ul{list-style:none;margin:10px 0 0;padding:0}#online li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ffffff44}
+#online li i{width:16px;height:16px;border-radius:4px;border:1.5px solid #fff}
+.hin{font-size:15.5px;margin:8px 0 0}
+@media(max-width:820px) and (orientation:portrait){#menu{inset:auto 0 0 0;height:68%;width:100%;padding:0 8px max(8px,env(safe-area-inset-bottom))}h1{font-size:36px}}
+@media(max-height:480px){h1{font-size:30px}.start{min-height:48px;font-size:22px}}
+</style>
+<main id="menu"><div class="schild"><div class="in">
+  <header><h1>Into the Red</h1></header>
+  <div class="rolle">
+    <div class="wahl" id="modus" role="group" aria-label="Spielart"><button data-v="solo">Allein</button><button data-v="split">Zu zweit</button><button data-v="online">Online</button></div>
+    <p class="hin" id="modusInfo"></p>
+    <section id="online" hidden>
+      <div class="ein" style="margin-top:10px"><label for="name">Dein Name</label><input type="text" id="name" maxlength="14" autocomplete="off">
+      <label for="raum">Raumcode</label><div class="zeile"><input type="text" id="raum" maxlength="5" autocomplete="off" style="text-transform:uppercase"><button class="k" id="beitreten">Beitreten</button></div></div>
+      <div class="zeile" style="margin-top:8px"><button class="k" id="eroeffnen" style="flex:1">Neuen Raum eröffnen</button><button class="k" id="verlassen" hidden>Raum verlassen</button></div>
+      <p class="hin" id="netz" role="status"></p><ul id="leute"></ul>
+    </section>
+    <div id="renn">
+      <h2>Landschaft</h2><div id="land"></div>
+      <h2>Deine Straße</h2>
+      <div class="strecke"><canvas id="karte" aria-label="Verlauf der ersten drei Kilometer"></canvas><p id="info"></p></div>
+      <div class="zeile" style="margin-top:8px"><input type="text" id="code" maxlength="8" autocomplete="off" spellcheck="false" aria-label="Straßencode" placeholder="Code (optional)"><button class="k" id="neu">Andere Straße</button></div>
+      <p class="hin" id="codeInfo"></p>
+      <h2>Schwierigkeit</h2><div class="wahl" id="stufe" role="group" aria-label="Schwierigkeit"><button data-v="0">Einfach</button><button data-v="1">Mittel</button><button data-v="2">Schwer</button></div>
+      <p class="hin" id="stufeInfo"></p>
+      <h2>Wetter</h2><div class="wahl" id="wx" role="group" aria-label="Wetter"><button data-v="trocken">Trocken</button><button data-v="regen">Nass</button><button data-v="zufall">Wechselnd</button></div>
+    </div>
+    <details><summary>Einstellungen</summary><div class="ein">
+      <label for="cam">Kamera</label><select id="cam"><option value="cockpit">Im Auto</option><option value="haube">Motorhaube</option><option value="hinten">Hinter dem Auto</option></select>
+      <label for="farbe">Autofarbe</label><select id="farbe"><option value="0">Rot</option><option value="1">Gelb</option><option value="2">Blau</option><option value="3">Weiß</option><option value="4">Grün</option><option value="5">Rosa</option><option value="6">Violett</option><option value="7">Orange</option></select>
+      <label for="hilfe">Lenkhilfe</label><select id="hilfe"><option value="0">Aus</option><option value="1">Leicht</option><option value="2">Stark</option></select>
+      <label for="sens">Lenkempfindlichkeit</label><input type="range" id="sens" min="50" max="150" step="5">
+      <label for="grafik">Grafik</label><select id="grafik"><option value="auto">Automatisch</option><option value="0">Niedrig</option><option value="1">Mittel</option><option value="2">Hoch</option></select>
+      <label for="ton">Lautstärke</label><input type="range" id="ton" min="0" max="100" step="5">
+      <label for="warn">Kurvenwarnung</label><input type="checkbox" id="warn">
+      <label for="wackel">Kamerawackeln</label><input type="checkbox" id="wackel">
+    </div></details>
+    <details><summary>Steuerung</summary><dl id="tasten"></dl></details>
+    <details><summary>Bildquellen</summary><p class="hin">Automodell: „Car Concept“, © 2024 Darmstadt Graphics Group GmbH, gestaltet von Eric Chadwick, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, für das Spiel vereinfacht und ohne Logos. <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Original</a>. Himmel und Oberflächen: Poly Haven und ambientCG (CC0). Bäume: EZ-Tree von Daniel Greenheck (MIT). Wasser und 3D-Technik: three.js (MIT).</p></details>
+  </div>
+  <button class="start" id="start">Losfahren</button>
+</div></div></main>
+
+<style>
+.hud{position:fixed;pointer-events:none;--r:max(12px,env(safe-area-inset-right));--l:max(12px,env(safe-area-inset-left))}
+.tafel{position:absolute;background:var(--blau);border:2px solid #fff;border-radius:10px;padding:4px 12px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+.platz{left:var(--l);top:max(12px,env(safe-area-inset-top));font-size:17px}.platz b{font-size:36px;line-height:1}
+.zeit{right:var(--r);top:max(12px,env(safe-area-inset-top));text-align:right;font-size:16px}.zeit b{font-size:25px;display:block}
+.andere{position:absolute;left:var(--l);top:calc(max(12px,env(safe-area-inset-top)) + 212px);display:grid;gap:4px}.andere div{background:var(--blau);border-left:7px solid;border-radius:5px;padding:2px 9px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.mini{position:absolute;left:var(--l);top:calc(max(12px,env(safe-area-inset-top)) + 84px);width:128px;height:120px;filter:drop-shadow(0 1px 2px #0009)}
+.tempo{right:var(--r);bottom:max(12px,env(safe-area-inset-bottom));text-align:right}.tempo b{font-size:42px;line-height:.95}
+.nitro{height:9px;width:128px;background:#04234d;border-radius:5px;overflow:hidden;margin:5px 0 3px}.nitro i{display:block;height:100%;background:var(--gelb);width:0}
+.warn{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#fff;color:#111;border:4px solid var(--rot);border-radius:10px;padding:2px 12px 2px 6px;font-weight:700;font-size:21px;font-variant-numeric:tabular-nums}
+.warn svg{width:40px;height:40px}.warn.mild{border-color:var(--gelb)}
+.ruf{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:clamp(32px,5vw,68px);font-weight:700;line-height:1.05;text-shadow:0 3px 0 #0008,0 0 24px #0007}
+.ruf small{display:block;font-size:.36em;font-weight:600}
+#touch{position:fixed;inset:0;pointer-events:none}
+#touch button{position:absolute;pointer-events:auto;touch-action:none;border:3px solid #fffc;background:#0b4ea288;border-radius:16px;font-weight:700;font-size:17px;bottom:max(16px,env(safe-area-inset-bottom));width:84px;height:84px}
+#touch button.an{background:var(--gelb);color:#111}
+#tl{left:max(14px,env(safe-area-inset-left))}#tr{left:calc(max(14px,env(safe-area-inset-left)) + 98px)}
+#tb{right:max(14px,env(safe-area-inset-right))}#tn{right:calc(max(14px,env(safe-area-inset-right)) + 98px)}#touch #td{right:max(14px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 98px);height:60px}
+.mobil .tempo{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 76px)}
+#pauseK{position:fixed;left:calc(max(12px,env(safe-area-inset-left)) + 158px);top:max(12px,env(safe-area-inset-top));width:48px;height:48px;border-radius:10px;border:2px solid #fff;background:var(--blau);font-weight:700}
+.duell #pauseK{left:calc(50% - 24px);top:auto;bottom:112px}
+.mitte{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:#0005}
+.mitte .schild{width:min(560px,100%);max-height:100%}
+.mitte h2{font-size:34px;line-height:1.05;margin:0 0 4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}td,th{text-align:left;padding:6px 6px;border-top:1px solid #ffffff55}th{font-weight:500;font-size:15px;border:0}td:nth-child(n+3),th:nth-child(n+3){text-align:right}
+tr.ich td{background:#fff;color:var(--blau);font-weight:700}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.reihe .k{flex:1 1 130px;min-height:50px}.reihe .gelb{background:var(--gelb);color:#111;border-color:var(--gelb)}
+#lade{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:22px;font-weight:600}#lade span{background:var(--blau);border:3px solid #fff;border-radius:12px;padding:10px 20px}
+</style>
+<div id="huds"></div>
+<div id="touch" hidden><button id="tl" aria-label="Links lenken">Links</button><button id="tr" aria-label="Rechts lenken">Rechts</button><button id="td">Drift</button><button id="tn">Nitro</button><button id="tb">Bremse</button></div>
+<button id="pauseK" hidden aria-label="Pause">II</button>
+<div class="mitte" id="pause" hidden><div class="schild"><div class="in"><div class="rolle"><h2 id="pauseT">Pause</h2><p class="hin" id="pauseI"></p><div class="reihe"><button class="k gelb" id="weiter">Weiterfahren</button><button class="k" id="aufP">Zu den anderen aufschließen</button><button class="k" id="neueP">Neue Straße</button><button class="k" id="menuP">Zum Menü</button></div></div></div></div></div>
+<div id="lade"><span id="ladeT">Spiel wird geladen</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="strecke.js"></script>
+<script src="bild.js"></script>
+<script src="welt.js"></script>
+<script src="spiel.js"></script>
+</body>
+</html>
