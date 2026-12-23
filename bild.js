@@ -130,19 +130,19 @@ class Effekte{ constructor(ren){ this.ren=ren; this.cam=new THREE.OrthographicCa
     this.mK=M3(this.uk,`uniform float z,k,r; float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); } void main(){ float n=h(gl_FragCoord.xy+z)+h(gl_FragCoord.xy*1.31+z*1.7)-1., a=abs(n)*k, v=smoothstep(.42,.98,length((vU-.5)*vec2(1.12,1.)))*r, A=1.-(1.-a)*(1.-v); gl_FragColor=vec4(vec3(step(0.,n)*a/max(A,.0001)),A); }`,{transparent:true});
     this.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.mB); this.q.frustumCulled=false; this.s.add(this.q); this.p=new THREE.Vector2(); }
   // Frontscheibe: Jeder Bildpunkt wird auf die Scheibe zurückgerechnet. Für jede Stelle steht fest, wann der Wischer zuletzt darüberstrich.
-  glasStoff(){ if(this.mG) return this.mG; const V3=()=>({value:new THREE.Vector3()}); this.ug={ t:{value:null},dreh:{value:new THREE.Matrix3()},auge:V3(),tf:{value:new THREE.Vector2()},z:{value:0},w1:{value:0},w0:{value:0},alter:{value:0},regen:{value:0},schnee:{value:0},tempo:{value:0},farbe:V3(),arm:V3() };
+  glasStoff(){ if(this.mG) return this.mG; const V3=()=>({value:new THREE.Vector3()}); this.ug={ t:{value:null},korn:{value:merk('kornT',()=>{ const r=makeRng(77),d=new Uint8Array(256*256*4); for(let i=0;i<65536;i++){ d[i*4]=r()*255; d[i*4+3]=255; } const x=new THREE.DataTexture(d,256,256,THREE.RGBAFormat); x.wrapS=x.wrapT=THREE.RepeatWrapping; x.minFilter=x.magFilter=THREE.LinearFilter; x.needsUpdate=true; return x; })},dreh:{value:new THREE.Matrix3()},auge:V3(),tf:{value:new THREE.Vector2()},z:{value:0},w1:{value:0},w0:{value:0},alter:{value:0},regen:{value:0},schnee:{value:0},tempo:{value:0},farbe:V3(),arm:V3() };
     return this.mG=new THREE.ShaderMaterial({uniforms:this.ug,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending,extensions:{derivatives:true},vertexShader:'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }',fragmentShader:`
 varying vec2 vU; uniform sampler2D t; uniform mat3 dreh; uniform vec3 auge,farbe,arm; uniform vec2 tf; uniform float z,w1,w0,alter,regen,schnee,tempo;
 const float D=${WISCH_D.toFixed(2)},A0=.05,A1=2.42,R0=.12,R1=.76; const vec3 P0=vec3(0.,.915,1.44),EX=vec3(-1.,0.,0.),EY=vec3(0.,.4673,-.8841);
 float h1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float rn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y); }
+uniform sampler2D korn; float rn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return texture2D(korn,(i+f+.5)/256.).r; }
 float fb(vec2 p){ return rn(p)*.5+rn(p*2.1+7.)*.27+rn(p*4.7+3.)*.15+rn(p*9.8)*.08; }
 float winkelBei(float a){ float u=clamp(a/D,0.,1.),x=u<.5?u*2.:2.-u*2.; return A0+(A1-A0)*(.5-.5*cos(3.14159*x)); }
 // Sekunden seit dem letzten Wischen an dieser Stelle; kante: frisch zusammengeschobener Schnee
 float seit(vec2 g,vec2 piv,inout float kante,inout float schliere){ vec2 q=g-piv; float r=length(q),a=atan(q.y,q.x); if(a<-1.5) a+=6.28318; float rr=smoothstep(R1+.012,R1-.004,r+rn(g*60.)*.006)*smoothstep(R0-.006,R0+.004,r),f=(a-A0)/(A1-A0);
  if(r>R0&&r<R1+.05){ kante+=exp(-pow((a-A1-.025)*r/.022,2.))+.8*exp(-pow((r-R1-.012)/.012,2.))*step(0.,f)*step(f,1.); }
  if(rr<.5||f<0.||f>1.) return 1e4; float x=acos(clamp(1.-2.*f,-1.,1.))/3.14159*.5*D,up=x,ab=D-x,s=w1>=ab?w1-ab:w1>=up?w1-up:w0-ab; schliere=max(schliere,exp(-s*3.2)*smoothstep(.52,.8,rn(vec2(r*230.,floor(a*1.5)))*.7+rn(vec2(r*70.,a*3.))*.4)); return s; }
-void main(){ vec3 d=dreh*vec3((vU*2.-1.)*tf,-1.),n=cross(EX,EY); float k=dot(P0-auge,n)/dot(d,n); vec3 h=auge+d*k; vec2 g=vec2(dot(h-P0,EX),dot(h-P0,EY)); vec3 roh=texture2D(t,vU).rgb; if(k<0.){ gl_FragColor=vec4(roh,1.); return; }
+void main(){ vec3 d=dreh*vec3((vU*2.-1.)*tf,-1.),n=cross(EX,EY); float k=dot(P0-auge,n)/dot(d,n); vec3 h=auge+d*k; vec2 g=vec2(dot(h-P0,EX),dot(h-P0,EY)); vec3 roh=texture2D(t,vU).rgb; if(k<0.||g.y<-.09||g.y>1.25||abs(g.x)>1.7){ gl_FragColor=vec4(roh,1.); return; }
  vec2 pa=vec2(-.46,-.05),pb=vec2(.13,-.05); float ka=0.,sl=0.,s=min(seit(g,pa,ka,sl),seit(g,pb,ka,sl)); ka*=step(9e3,s); s=min(s,alter); float nz=fb(g*vec2(17.,14.)),fein=fb(g*75.);
  vec2 ver=vec2(0.); float weiss=0.,glanz=0.,matt=0.;
  // --- Tropfen und Flocken: jede Zelle bekommt immer wieder einen neuen Treffer
